@@ -21,7 +21,7 @@
 ;; See 'C-h v doom-font' for documentation and more examples of what they
 ;; accept. For example:
 ;;
-(setq doom-font (font-spec :family "Iosevka Nerd Font" :size 45 :weight 'ultra-heavy))
+(setq doom-font (font-spec :family "Iosevka Nerd Font" :size 20 :weight 'ultra-heavy))
 ;;
 ;; If you or Emacs can't find your font, use 'M-x describe-font' to look them
 ;; up, `M-x eval-region' to execute elisp code, and 'M-x doom/reload-font' to
@@ -80,8 +80,10 @@
   (inhibit-mouse-mode))
 
 (setq shell-file-name (executable-find "bash"))
-(setq-default vterm-shell "/home/programmer/.nix-profile/bin/fish")
-(setq-default explicit-shell-file-name "/home/programmer/.nix-profile/bin/fish")
+(setq-default vterm-shell
+      "/run/current-system/sw/bin/fish") 
+(setq-default
+      explicit-shell-file-name "/run/current-system/sw/bin/fish")
 (setq coq-compile-before-require t)
 
 (setq frame-title-format
@@ -99,7 +101,7 @@
 (setq! org-agenda-archives-mode t)
 (setq org-agenda-archives-mode t)
 
-(add-to-list 'evil-collection-mode-list '(w3m))
+;(add-to-list 'evil-collection-mode-list '(w3m))
 
 (defun my/find-file-in-org ()
   "Search for a file in `org-directory'."
