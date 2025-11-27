@@ -1,5 +1,4 @@
 ;;; $DOOMDIR/config.el -*- lexical-binding: t; -*-
-
 ;; Place your private configuration here! Remember, you do not need to run 'doom
 ;; sync' after modifying this file!
 
@@ -40,7 +39,7 @@
 ;; If you use `org' and don't want your org files in the default location below,
 ;; change `org-directory'. It must be set before org loads!
 (setq org-directory "~/org/")
-(setq projectile-project-search-path '("~/Projects/"))
+(setq projectile-project-search-path '("/Projects/"))
 
 ;; Whenever you reconfigure a package, make sure to wrap your config in an
 ;; `after!' block, otherwise Doom's defaults may override your settings. E.g.
@@ -108,13 +107,22 @@
   (interactive)
   (doom-project-find-file org-directory))
 
+(defun my/find-file-in-projects ()
+  "Search for a file in /Projects."
+  (interactive)
+  (find-file "/Projects"))
+
 (map! :leader
       :desc "Open org folder"
       "o o" #'my/find-file-in-org)
 
+(map! :leader
+      :desc "Open /Projects directory"
+      "o p" #'my/find-file-in-projects)
 (after! corfu
   (setq corfu-auto nil))
 
+(setq TeX-engine 'xetex)
 ;; (use-package! haskell-ts-mode
 ;;   :ensure t
 ;;   :custom
@@ -125,3 +133,58 @@
 ;;   :config
 ;;   (add-hook 'haskell-ts-mode 'prettify-symbols-mode)
 ;;   )
+(flycheck-define-checker haskell-cabal-ghc
+  "A Haskell syntax and type checker using cabal ghc."
+  :command ("cabal" "exec" "ghc" "--" "-Wall" "-no-link"
+            "-outputdir" (eval (flycheck-haskell-ghc-cache-directory))
+            (option-flag "-no-user-package-db"
+                         flycheck-ghc-no-user-package-database)
+            (option-list "-package-db" flycheck-ghc-package-databases)
+            (option-list "-i" flycheck-ghc-search-path concat)
+            ;; Include the parent directory of the current module tree, to
+            ;; properly resolve local imports
+            (eval (concat
+                   "-i"
+                   (flycheck-module-root-directory
+                    (flycheck-find-in-buffer flycheck-haskell-module-re))))
+            (option-list "-X" flycheck-ghc-language-extensions concat)
+            (eval flycheck-ghc-args)
+            "-x" (eval
+                  (pcase major-mode
+                    (`haskell-mode "hs")
+                    (`haskell-literate-mode "lhs")))
+            source)
+  :error-patterns
+  ((warning line-start (file-name) ":" line ":" column ":"
+            (or " " "\n    ") (in "Ww") "arning:"
+            (optional " " "[" (id (one-or-more not-newline)) "]")
+            (optional "\n")
+            (message
+             (one-or-more " ") (one-or-more not-newline)
+             (zero-or-more "\n"
+                           (one-or-more " ")
+                           (one-or-more (not (any ?\n ?|)))))
+            line-end)
+   (error line-start (file-name) ":" line ":" column ":" (optional " error:")
+          (optional " " "[" (id (one-or-more not-newline)) "]")
+          (or (message (one-or-more not-newline))
+              (and "\n"
+                   (message
+                    (one-or-more " ") (one-or-more not-newline)
+                    (zero-or-more "\n"
+                                  (one-or-more " ")
+                                  (one-or-more (not (any ?\n ?|)))))))
+          line-end))
+  :error-filter
+  (lambda (errors)
+    (flycheck-sanitize-errors (flycheck-dedent-error-messages errors)))
+  :modes (haskell-mode haskell-literate-mode)
+  :next-checkers ((warning . haskell-hlint))
+  :working-directory flycheck-haskell--ghc-find-default-directory)
+
+(add-to-list 'flycheck-checkers 'haskell-cabal-ghc 'append)
+(defun my-haskell-mode-setup ()
+  "Set my preferred Flycheck checker for Haskell."
+  (setq-local flycheck-checker 'haskell-cabal-ghc))
+
+(add-hook 'haskell-mode-hook #'my-haskell-mode-setup)
